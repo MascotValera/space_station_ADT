@@ -1,9 +1,15 @@
 - type: entity
-  id: ADTMobBloodMiner
+  id: ADTMegaFaunaBloodMiner
   parent: ADTBaseMobMegafauna
   name: blood-drunk miner
   description: A miner destined to wander forever, engaged in an endless hunt.
   components:
+  - type: GpsSignal
+    tag: adt-gps-signal-blood-miner
+    description: adt-gps-signal-blood-miner-desc
+    color: "#8B1A1A"
+  - type: Destructible
+    thresholds: []
   - type: Sprite
     sprite: ADT/Mobs/Aliens/Lavaland/bloodminer.rsi
     layers:
@@ -39,6 +45,12 @@
     openDamage:
       types:
         Slash: 10
+  - type: ADTMegafaunaAI
+    decisionInterval: 0.5
+    decideWhileInactive: false
+    rangedWhenAdjacent: true
+    targetAggressor: false
+    handleMelee: false
   - type: MegafaunaLoot
     deleteOnDrop: true
     dropSound:
@@ -47,6 +59,7 @@
     - proto: ADTCleawingSaw
     - proto: WeaponProtoKineticAccelerator
     - proto: ADTKineticTrophyBloodDrunkMiner
+    - proto: ADTGemBaroxuldium
     - proto: UraniumOre
       min: 2
       max: 10
@@ -94,6 +107,6 @@
     - state: ai
   - type: RandomSpawner
     prototypes:
-    - ADTMobBloodMiner
+    - ADTMegaFaunaBloodMiner
   - type: TimedDespawn
     lifetime: 1

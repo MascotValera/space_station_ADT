@@ -21,15 +21,15 @@ namespace Content.Server.ADT.Xenobiology.SlimeGrinder;
 
 public sealed partial class SlimeGrinderSystem : EntitySystem
 {
-    [Dependency] private readonly XenobiologySystem _xenobio = default!;
-    [Dependency] private readonly SharedJitteringSystem _jitteringSystem = default!;
-    [Dependency] private readonly SharedAudioSystem _sharedAudioSystem = default!;
-    [Dependency] private readonly SharedAmbientSoundSystem _ambientSoundSystem = default!;
-    [Dependency] private readonly ThrowingSystem _throwing = default!;
-    [Dependency] private readonly IRobustRandom _robustRandom = default!;
-    [Dependency] private readonly ContainerSystem _container = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
+    [Dependency] private XenobiologySystem _xenobio = default!;
+    [Dependency] private SharedJitteringSystem _jitteringSystem = default!;
+    [Dependency] private SharedAudioSystem _sharedAudioSystem = default!;
+    [Dependency] private SharedAmbientSoundSystem _ambientSoundSystem = default!;
+    [Dependency] private ThrowingSystem _throwing = default!;
+    [Dependency] private IRobustRandom _robustRandom = default!;
+    [Dependency] private ContainerSystem _container = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
 
     private EntityQuery<PhysicsComponent> _physicsQuery;
 
@@ -57,17 +57,17 @@ public sealed partial class SlimeGrinderSystem : EntitySystem
         var query = EntityQueryEnumerator<ActiveSlimeGrinderComponent, SlimeGrinderComponent>();
         while (query.MoveNext(out var uid, out _, out var grinder))
         {
-            grinder.ProcessingTimer = Math.Clamp(grinder.ProcessingTimer - frameTime, 0, grinder.ProcessingTimer);
+            grinder.ProcessingTimer = Math.Max(0f, grinder.ProcessingTimer - frameTime);
 
             if (grinder.ProcessingTimer > 0)
-                return;
+                continue;
 
-            foreach (var yield in grinder.YieldQueue)
+            foreach (var (protoId, count) in grinder.YieldQueue)
             {
-                for (int i = 0; i < yield.Value; i++)
-                    SpawnNextToOrDrop(yield.Key, uid);
-                grinder.YieldQueue.Remove(yield.Key);
+                for (var i = 0; i < count; i++)
+                    SpawnNextToOrDrop(protoId, uid);
             }
+            grinder.YieldQueue.Clear();
 
             if (HasComp<ActiveSlimeGrinderComponent>(uid))
                 RemCompDeferred<ActiveSlimeGrinderComponent>(uid);
@@ -170,7 +170,7 @@ public sealed partial class SlimeGrinderSystem : EntitySystem
         grinder.Comp.ProcessingTimer += physics.FixturesMass * grinder.Comp.ProcessingTimePerUnitMass;
 
         var extractProto = _xenobio.GetProducedExtract((toProcess, slime));
-        var extractQuantity = slime.ExtractsProduced;
+        var extractQuantity = (int)MathF.Round(slime.ExtractsProduced + slime.SlimeSteroidAmount);
 
         if (!grinder.Comp.YieldQueue.ContainsKey(extractProto))
             grinder.Comp.YieldQueue.Add(extractProto, extractQuantity);

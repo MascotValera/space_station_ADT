@@ -19,7 +19,6 @@
 - type: latheRecipePack
   id: XenobioPack
   recipes:
-  - SlimeGrinderMachineCircuitboard
   - ClothingBackpackXenoBioTank
 
 - type: latheRecipePack
@@ -27,6 +26,7 @@
   recipes:
   - ClothingBeltChemBagXenobiologyHolding
 
+# Adventure Space MIT
 - type: latheRecipePack
   id: BluespaceArtilleryBoards
   recipes:
@@ -36,3 +36,4 @@
   parent: BasePlSiGoCircuitboardRecipe
   id: ArtilleryComputerCircuitboard
   result: ArtilleryComputerCircuitboard
+# Adventure Space MIT

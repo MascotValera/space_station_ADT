@@ -32,23 +32,23 @@ namespace Content.Shared.ADT.Grab;
 
 public sealed partial class GrabIntentSystem : EntitySystem
 {
-    [Dependency] private readonly StandingStateSystem _standing = default!;
-    [Dependency] private readonly SharedVirtualItemSystem _virtualSystem = default!;
-    [Dependency] private readonly AlertsSystem _alertsSystem = default!;
-    [Dependency] private readonly SharedPopupSystem _popup = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedStaminaSystem _stamina = default!;
-    [Dependency] private readonly SharedColorFlashEffectSystem _color = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedCombatModeSystem _combatMode = default!;
-    [Dependency] private readonly ActionBlockerSystem _blocker = default!;
-    [Dependency] private readonly MovementSpeedModifierSystem _modifierSystem = default!;
-    [Dependency] private readonly SharedHandsSystem _handsSystem = default!;
-    [Dependency] private readonly HeldSpeedModifierSystem _clothingMoveSpeed = default!;
-    [Dependency] private readonly PullingSystem _pulling = default!;
-    [Dependency] private readonly ThrowingSystem _throwing = default!;
-    [Dependency] private readonly GrabThrownSystem _grabThrown = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
+    [Dependency] private StandingStateSystem _standing = default!;
+    [Dependency] private SharedVirtualItemSystem _virtualSystem = default!;
+    [Dependency] private AlertsSystem _alertsSystem = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedStaminaSystem _stamina = default!;
+    [Dependency] private SharedColorFlashEffectSystem _color = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedCombatModeSystem _combatMode = default!;
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private MovementSpeedModifierSystem _modifierSystem = default!;
+    [Dependency] private SharedHandsSystem _handsSystem = default!;
+    [Dependency] private HeldSpeedModifierSystem _clothingMoveSpeed = default!;
+    [Dependency] private PullingSystem _pulling = default!;
+    [Dependency] private ThrowingSystem _throwing = default!;
+    [Dependency] private GrabThrownSystem _grabThrown = default!;
+    [Dependency] private InventorySystem _inventory = default!;
 
     private readonly SoundPathSpecifier _thudswoosh = new("/Audio/Effects/thudswoosh.ogg");
 
@@ -63,7 +63,7 @@ public sealed partial class GrabIntentSystem : EntitySystem
 
     private void InitializeCoreEvents()
     {
-        SubscribeLocalEvent<GrabbableComponent, MoveInputEvent>(OnPullableMoveInput);
+        SubscribeLocalEvent<PullableComponent, MoveInputEvent>(OnPullableMoveInput);
         SubscribeLocalEvent<GrabbableComponent, CheckGrabbedEvent>(OnCheckGrabbed);
         SubscribeLocalEvent<GrabbableComponent, GrabAttemptEvent>(OnGrabAttempt);
         SubscribeLocalEvent<GrabbableComponent, PullStoppedMessage>(OnPullStoppedGrabbable);
@@ -124,18 +124,22 @@ public sealed partial class GrabIntentSystem : EntitySystem
             args.EscapeAttemptModifier);
     }
 
-    private void OnPullableMoveInput(EntityUid uid, GrabbableComponent component, ref MoveInputEvent args)
+    private void OnPullableMoveInput(Entity<PullableComponent> ent, ref MoveInputEvent args)
     {
-        if (!TryComp<PullableComponent>(uid, out var pullable) || !pullable.BeingPulled)
+        if (!ent.Comp.BeingPulled)
             return;
 
-        if (component.GrabStage == GrabStage.Soft && _blocker.CanInteract(uid, null))
-            _pulling.TryStopPull(uid, pullable, uid);
+        if (TryComp<GrabbableComponent>(ent, out var grabbable)
+            && grabbable.GrabStage == GrabStage.Soft
+            && _blocker.CanInteract(ent, null))
+        {
+            _pulling.TryStopPull(ent, ent.Comp, ent);
+        }
 
-        if (!_blocker.CanMove(args.Entity))
+        if (!ent.Comp.BeingPulled || !_blocker.CanMove(args.Entity))
             return;
 
-        _pulling.TryStopPull(uid, pullable, user: uid);
+        _pulling.TryStopPull(ent, ent.Comp, user: ent);
     }
 
     #endregion

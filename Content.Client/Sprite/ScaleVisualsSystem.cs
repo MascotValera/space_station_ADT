@@ -1,12 +1,14 @@
 using System.Numerics;
+using Content.Client.ADT.Humanoid;
 using Content.Shared.Sprite;
 using Robust.Client.GameObjects;
 
 namespace Content.Client.Sprite;
 
-public sealed class ScaleVisualsSystem : SharedScaleVisualsSystem
+public sealed partial class ScaleVisualsSystem : SharedScaleVisualsSystem
 {
-    [Dependency] private readonly SpriteSystem _sprite = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private ADTCharacterHeightSystem _characterHeight = default!; // ADT-Tweak
 
     public override void Initialize()
     {
@@ -21,9 +23,11 @@ public sealed class ScaleVisualsSystem : SharedScaleVisualsSystem
             args.Sprite == null) return;
 
         // save the original scale
-        ent.Comp.OriginalScale ??= args.Sprite.Scale;
+        // ADT-Tweak-Start
+        ent.Comp.OriginalScale ??= _characterHeight.GetBaseScale(ent.Owner) ?? args.Sprite.Scale;
 
-        var vecScale = (Vector2)scale;
+        var vecScale = (Vector2)scale * _characterHeight.GetHeight(ent.Owner);
+        // ADT-Tweak-End
         _sprite.SetScale((ent.Owner, args.Sprite), vecScale);
     }
 
@@ -33,6 +37,6 @@ public sealed class ScaleVisualsSystem : SharedScaleVisualsSystem
         base.ResetScale(ent);
 
         if (ent.Comp.OriginalScale != null)
-            _sprite.SetScale(ent.Owner, ent.Comp.OriginalScale.Value);
+            _sprite.SetScale(ent.Owner, ent.Comp.OriginalScale.Value * _characterHeight.GetHeight(ent.Owner)); // ADT-Tweak
     }
 }

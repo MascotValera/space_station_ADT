@@ -18,6 +18,15 @@
         },
         {
             "name": "help"
+        },
+        {
+            "name": "harmlight"
+        },
+        {
+            "name": "hug"
+        },
+        {
+            "name": "catch"
         }
     ]
 }

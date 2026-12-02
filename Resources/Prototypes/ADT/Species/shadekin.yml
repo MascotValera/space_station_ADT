@@ -3,6 +3,9 @@
   name: species-name-shadekin
   roundStart: true
   prototype: MobShadekin
+  minHeight: 0.85
+  maxHeight: 1
+  baseHeight: 140
   defaultSkinTone: "#FFFFFF"
   dollPrototype: ADTAppearanceShadekin
   skinColoration: Hues
@@ -46,3 +49,10 @@
   maxAge: 500
   oldAge: 502
   youngAge: 501
+  defaultSoundsBySex:
+  - MaleShadekin
+  - FemaleShadekin
+  - MaleShadekin
+  voices:
+  - MaleShadekin
+  - FemaleShadekin

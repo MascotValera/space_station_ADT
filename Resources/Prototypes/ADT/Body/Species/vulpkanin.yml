@@ -4,7 +4,7 @@
 
 - type: entity
   parent: BaseSpeciesAppearance
-  id: AppearanceVulpkaninADT
+  id: ADTAppearanceVulpkanin
   categories: [ HideSpawnMenu ]
   name: vulpkanin appearance
   components:
@@ -96,6 +96,10 @@
           32:
             sprite: ADT/Mobs/Species/Vulpkanin/displacement.rsi
             state: shoes
+  - type: NightVision
+    innate: true
+    shader: ADTModernNightVisionShaderMedium
+    effectPrototype: ADTEffectNightVisionMedium
 
 # - type: entity
 #   save: false

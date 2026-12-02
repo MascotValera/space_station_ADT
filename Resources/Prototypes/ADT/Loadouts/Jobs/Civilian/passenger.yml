@@ -79,3 +79,38 @@
     proto: SpaceAssholeTider
   equipment:
     outerClothing: ClothingOuterCoatSpaceAsshole
+
+- type: loadout
+  id: ADTClothingOuterCoatGentle
+  equipment:
+    outerClothing: ClothingOuterCoatGentle
+
+- type: loadout
+  id: ADTCoatJensen
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: JensenTimer
+  equipment:
+    outerClothing: ClothingOuterCoatJensen
+
+# Head
+- type: loadout
+  id: ADTClothingHeadHatBowlerHat
+  equipment:
+    head: ClothingHeadHatBowlerHat
+
+- type: loadout
+  id: ADTClothingHeadHatTophat
+  equipment:
+    head: ClothingHeadHatTophat
+
+- type: loadout
+  id: ADTClothingHeadHatFedoraGrey
+  equipment:
+    head: ClothingHeadHatFedoraGrey
+
+# Eyes
+- type: loadout
+  id: ADTClothingEyesGlassesMonocle
+  equipment:
+    eyes: ADTClothingEyesGlassesMonocle

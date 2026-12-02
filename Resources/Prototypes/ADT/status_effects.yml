@@ -13,10 +13,11 @@
   id: ADTStarvation
 
 - type: statusEffect
-  id: SeeingStatic
+  id: Weakness
 
 - type: statusEffect
-  id: Weakness
+  id: Syllable
+  alwaysAllowed: true
 
 - type: entity
   parent: MobStatusEffectBase

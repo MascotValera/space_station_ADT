@@ -77,6 +77,8 @@
   - MedkitAdvanced
   - MedkitRadiation
   - MedkitCombat
+  - ADTSyringeCase # ADT-Tweak
+  - ADTSyringeCaseAlt # ADT-Tweak
 
 - type: latheRecipePack
   id: MedicalBoardsStatic

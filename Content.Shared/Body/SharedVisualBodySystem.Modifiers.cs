@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Shared.ADT.Humanoid;
 using Content.Shared.Administration.Managers;
 using Content.Shared.Administration;
 using Content.Shared.Humanoid;
@@ -15,8 +16,9 @@ namespace Content.Shared.Body;
 
 public abstract partial class SharedVisualBodySystem
 {
-    [Dependency] private readonly ISharedAdminManager _admin = default!;
-    [Dependency] private readonly SharedUserInterfaceSystem _userInterface = default!;
+    [Dependency] private ISharedAdminManager _admin = default!;
+    [Dependency] private SharedUserInterfaceSystem _userInterface = default!;
+    [Dependency] private SharedADTCharacterHeightSystem _characterHeight = default!; // ADT-Tweak
 
     private void InitializeModifiers()
     {
@@ -155,6 +157,7 @@ public abstract partial class SharedVisualBodySystem
             Sex = sex,
             SkinColor = appearance.SkinColor,
             EyeColor = appearance.EyeColor,
+            BodyType = appearance.BodyType, // ADT-Tweak
         });
 
         var markingsEvt = new ApplyOrganMarkingsEvent(appearance.Markings);
@@ -171,6 +174,7 @@ public abstract partial class SharedVisualBodySystem
     public void ApplyProfileTo(Entity<VisualBodyComponent?> ent, HumanoidCharacterProfile profile)
     {
         ApplyAppearanceTo(ent, profile.Appearance, profile.Sex);
+        _characterHeight.SetHeight(ent, profile.Height); // ADT-Tweak
     }
 
     /// <summary>

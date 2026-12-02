@@ -48,7 +48,7 @@ namespace Content.Server.GameTicking
                 return string.Empty;
             }
 
-            var playerCount = $"{_playerManager.PlayerCount}";
+            var playerCount = $"{_queueManager.ActualPlayersCount}"; // ADT-Tweak-LobbyPlayerCountFix
             var readyCount = _playerGameStatuses.Values.Count(x => x == PlayerGameStatus.ReadyToPlay);
 
             var stationNames = new StringBuilder();
@@ -167,6 +167,11 @@ namespace Content.Server.GameTicking
 
             if (!_userDb.IsLoadComplete(player))
                 return;
+
+            // ADT-Tweak start
+            if (_queueManager.IsInQueue(player))
+                return;
+            // ADT-Tweak end
 
             if (RunLevel != GameRunLevel.PreRoundLobby)
             {

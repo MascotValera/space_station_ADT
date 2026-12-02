@@ -8,6 +8,7 @@ using Content.Shared.CCVar;
 using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Contraband;
+using Content.Shared.FixedPoint;
 using Content.Shared.Localizations;
 using Content.Shared.Metabolism;
 using JetBrains.Annotations;
@@ -28,10 +29,10 @@ namespace Content.Client.Guidebook.Controls;
 [UsedImplicitly, GenerateTypedNameReferences]
 public sealed partial class GuideReagentEmbed : BoxContainer, IDocumentTag, ISearchableControl, IPrototypeRepresentationControl
 {
-    [Dependency] private readonly IEntitySystemManager _systemManager = default!;
-    [Dependency] private readonly ILogManager _logManager = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly IConfigurationManager _config = default!;
+    [Dependency] private IEntitySystemManager _systemManager = default!;
+    [Dependency] private ILogManager _logManager = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private IConfigurationManager _config = default!;
 
     private readonly ChemistryGuideDataSystem _chemistryGuideData;
     private readonly ContrabandSystem _contraband;
@@ -130,93 +131,12 @@ public sealed partial class GuideReagentEmbed : BoxContainer, IDocumentTag, ISea
         }
         #endregion
 
-        #region Effects
-        if (_chemistryGuideData.ReagentGuideRegistry.TryGetValue(reagent.ID, out var guideEntryRegistry) &&
-            guideEntryRegistry.GuideEntries != null &&
-            guideEntryRegistry.GuideEntries.Values.Any(pair => pair.EffectDescriptions.Any() || pair.Metabolites?.Any() == true))
-        {
-            EffectsDescriptionContainer.Children.Clear();
-            foreach (var (stage, effect) in guideEntryRegistry.GuideEntries)
-            {
-                var hasMetabolites = effect.Metabolites?.Any() == true;
-                if (!effect.EffectDescriptions.Any() && !hasMetabolites)
-                    continue;
-
-                var groupLabel = new RichTextLabel();
-                groupLabel.SetMarkup(Loc.GetString("guidebook-reagent-effects-metabolism-stage-rate",
-                    ("stage", _prototype.Index<MetabolismStagePrototype>(stage).LocalizedName), ("rate", effect.MetabolismRate)));
-                var descriptionLabel = new RichTextLabel
-                {
-                    Margin = new Thickness(25, 0, 10, 0)
-                };
-
-                var descMsg = new FormattedMessage();
-                var descriptionsCount = effect.EffectDescriptions.Length;
-                var i = 0;
-                foreach (var effectString in effect.EffectDescriptions)
-                {
-                    descMsg.AddMarkupOrThrow(effectString);
-                    i++;
-                    if (i < descriptionsCount || hasMetabolites)
-                        descMsg.PushNewline();
-                }
-                if (hasMetabolites)
-                {
-                    var metabolites = new List<string>();
-                    foreach (var (metabolite, ratio) in effect.Metabolites!)
-                    {
-                        metabolites.Add(Loc.GetString("guidebook-reagent-effects-metabolite-item", ("rate", (double)ratio), ("reagent", _prototype.Index(metabolite).LocalizedName)));
-                    }
-                    metabolites.Sort();
-
-                    descMsg.AddMarkupOrThrow(Loc.GetString("guidebook-reagent-effects-metabolites", ("items", ContentLocalizationManager.FormatList(metabolites))));
-                }
-                descriptionLabel.SetMessage(descMsg);
-
-                EffectsDescriptionContainer.AddChild(groupLabel);
-                EffectsDescriptionContainer.AddChild(descriptionLabel);
-            }
-        }
-        else
-        {
-            EffectsContainer.Visible = false;
-        }
-        #endregion
-
-        #region PlantMetabolisms
-        if (_chemistryGuideData.ReagentGuideRegistry.TryGetValue(reagent.ID, out var guideEntryRegistryPlant) &&
-            guideEntryRegistryPlant.PlantMetabolisms != null &&
-            guideEntryRegistryPlant.PlantMetabolisms.Count > 0)
-        {
-            PlantMetabolismsDescriptionContainer.Children.Clear();
-            var metabolismLabel = new RichTextLabel();
-            metabolismLabel.SetMarkup(Loc.GetString("guidebook-reagent-plant-metabolisms-rate"));
-            var descriptionLabel = new RichTextLabel
-            {
-                Margin = new Thickness(25, 0, 10, 0)
-            };
-            var descMsg = new FormattedMessage();
-            var descriptionsCount = guideEntryRegistryPlant.PlantMetabolisms.Count;
-            var i = 0;
-            foreach (var effectString in guideEntryRegistryPlant.PlantMetabolisms)
-            {
-                descMsg.AddMarkupOrThrow(effectString);
-                i++;
-                if (i < descriptionsCount)
-                    descMsg.PushNewline();
-            }
-            descriptionLabel.SetMessage(descMsg);
-
-            PlantMetabolismsDescriptionContainer.AddChild(metabolismLabel);
-            PlantMetabolismsDescriptionContainer.AddChild(descriptionLabel);
-        }
-        else
-        {
-            PlantMetabolismsContainer.Visible = false;
-        }
-        #endregion
+        // ADT-Tweak-Start
+        GenerateEffects(reagent);
+        // ADT-Tweak-End
 
         GenerateSources(reagent);
+        GenerateFlammableInfo(reagent); // ADT-Tweak
 
         FormattedMessage description = new();
         description.AddText(reagent.LocalizedDescription);
@@ -231,19 +151,61 @@ public sealed partial class GuideReagentEmbed : BoxContainer, IDocumentTag, ISea
             {
                 description.PushNewline();
                 description.AddMarkupPermissive(
-                    _contraband.GenerateDepartmentExamineMessage(reagent.AllowedDepartments, reagent.AllowedJobs, ContrabandItemType.Reagent));
+                    _contraband.GenerateDepartmentExamineMessage(reagent.AllowedDepartments, reagent.AllowedJobs, Color.Yellow, ContrabandItemType.Reagent));
             }
             // Other contraband text
             else if (reagent.ContrabandSeverity != null &&
                      _prototype.Resolve(reagent.ContrabandSeverity.Value, out var severity))
             {
                 description.PushNewline();
-                description.AddMarkupPermissive(Loc.GetString(severity.ExamineText, ("type", ContrabandItemType.Reagent)));
+                description.AddMarkupPermissive(Loc.GetString(severity.ExamineText, ("type", ContrabandItemType.Reagent), ("color", severity.Color)));
             }
         }
 
         ReagentDescription.SetMessage(description);
     }
+
+    // ADT-Tweak-Start
+    private void GenerateFlammableInfo(ReagentPrototype reagent)
+    {
+        if (!reagent.IsFlammableReagent)
+        {
+            FlammableContainer.Visible = false;
+            return;
+        }
+
+        FlammableContainer.Visible = true;
+        FlammableDescriptionContainer.Children.Clear();
+
+        var damagePerSecond = MathF.Round(reagent.Intensity / 5f * 0.5f, 1);
+        AddFlammableLine(Loc.GetString("guidebook-reagent-flammable-damage",
+            ("damage", damagePerSecond)));
+
+        AddFlammableLine(Loc.GetString("guidebook-reagent-flammable-duration",
+            ("duration", reagent.Duration)));
+
+        AddFlammableLine(Loc.GetString("guidebook-reagent-flammable-radius",
+            ("radius", reagent.Radius)));
+
+        if (reagent.IntensityMod > FixedPoint2.Zero)
+        {
+            AddFlammableLine(Loc.GetString("guidebook-reagent-flammable-molotov",
+                ("value", reagent.IntensityMod)));
+        }
+
+        AddFlammableLine(Loc.GetString(reagent.BurnsInVacuum
+            ? "guidebook-reagent-flammable-vacuum-burns"
+            : "guidebook-reagent-flammable-vacuum-extinguishes",
+            ("seconds", reagent.VacuumBurnout.TotalSeconds)));
+    }
+
+    private void AddFlammableLine(string markup)
+    {
+        var label = new RichTextLabel();
+        label.SetMarkup(markup);
+        FlammableDescriptionContainer.AddChild(label);
+    }
+    // ADT-Tweak-End
 
     private void GenerateSources(ReagentPrototype reagent)
     {

@@ -6,6 +6,9 @@
   dollPrototype: AppearanceDwarf
   skinColoration: HumanToned
   # ADT start
+  minHeight: 0.92
+  maxHeight: 1.08
+  baseHeight: 145
   shortDesc: species-short-desc-dwarf
   pros:
   - Не получают вреда от алкоголя.
@@ -25,3 +28,10 @@
   youngAge: 51
   oldAge: 101
   # ADT end
+  defaultSoundsBySex:
+  - UnisexDwarf
+  - FemaleDwarf
+  - UnisexDwarf
+  voices:
+  - UnisexDwarf
+  - FemaleDwarf

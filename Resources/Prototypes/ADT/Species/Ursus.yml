@@ -3,6 +3,9 @@
   name: species-name-ursus
   roundStart: true
   prototype: MobUrsus
+  minHeight: 0.98
+  maxHeight: 1.12
+  baseHeight: 210
   defaultSkinTone: "#964B00"
   dollPrototype: ADTAppearanceUrsus
   skinColoration: Hues
@@ -33,3 +36,10 @@
   maxAge: 80
   oldAge: 51
   youngAge: 36
+  defaultSoundsBySex:
+  - MaleUrsus
+  - FemaleUrsus
+  - MaleUrsus
+  voices:
+  - MaleUrsus
+  - FemaleUrsus

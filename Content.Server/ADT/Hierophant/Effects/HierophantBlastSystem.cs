@@ -1,11 +1,12 @@
-using Content.Server.Gatherable;
-using Content.Server.Gatherable.Components;
+using Content.Shared.Gatherable;
+using Content.Shared.Gatherable.Components;
 using Content.Shared.ADT.Hierophant;
 using Content.Shared.ADT.Hierophant.Effects;
 using Content.Shared.ADT.Crawling;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Effects;
 using Content.Shared.Mech.Components;
+using Content.Shared.Mind.Components;
 using Content.Shared.Mining.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
@@ -20,15 +21,15 @@ namespace Content.Server.ADT.Hierophant.Effects;
 
 public sealed class HierophantBlastSystem : EntitySystem
 {
-    [Dependency] private readonly DamageableSystem _damageable = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly GatherableSystem _gatherable = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly MobStateSystem _mobState = default!;
-    [Dependency] private readonly NpcFactionSystem _npcFaction = default!;
-    [Dependency] private readonly SharedAudioSystem _audio = default!;
-    [Dependency] private readonly SharedColorFlashEffectSystem _color = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private GatherableSystem _gatherable = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private NpcFactionSystem _npcFaction = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedColorFlashEffectSystem _color = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     private const float TileRadius = 0.45f;
 
@@ -110,9 +111,7 @@ public sealed class HierophantBlastSystem : EntitySystem
         if (_mobState.IsDead(target))
             return;
 
-        if (ent.Comp.FriendlyFireCheck
-            && ent.Comp.Caster != null
-            && _npcFaction.IsEntityFriendly(ent.Comp.Caster.Value, target))
+        if (IsProtected(ent, target))
             return;
 
         var damage = ent.Comp.DamageTypes * ent.Comp.Damage;
@@ -134,6 +133,19 @@ public sealed class HierophantBlastSystem : EntitySystem
         _audio.PlayPvs(ent.Comp.HitSound, target, AudioParams.Default.WithVolume(-4f));
     }
 
+    private bool IsProtected(Entity<HierophantBlastComponent> ent, EntityUid target)
+    {
+        if (!ent.Comp.FriendlyFireCheck || ent.Comp.Caster is not { } caster)
+            return false;
+
+        if (_npcFaction.IsEntityFriendly(caster, target))
+            return true;
+
+        return TryComp<MindContainerComponent>(target, out var mind)
+            && mind.HasMind
+            && !IsMonster(target);
+    }
+
     private bool IsMonster(EntityUid target)
     {
         if (HasComp<HierophantComponent>(target))
@@ -151,7 +163,7 @@ public sealed class HierophantBlastSystem : EntitySystem
 
         foreach (var candidate in _drillBuffer)
         {
-            if (!HasComp<OreVeinComponent>(candidate))
+            if (!IsDrillable(candidate))
                 continue;
 
             if (HasComp<GatherableComponent>(candidate))
@@ -159,5 +171,13 @@ public sealed class HierophantBlastSystem : EntitySystem
             else
                 QueueDel(candidate);
         }
+    }
+
+    private bool IsDrillable(EntityUid uid)
+    {
+        if (HasComp<OreVeinComponent>(uid))
+            return true;
+
+        return HasComp<GatherableComponent>(uid) && Transform(uid).Anchored;
     }
 }

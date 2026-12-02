@@ -1,5 +1,7 @@
 using Content.Server.Chat.Systems;
 using Content.Shared.ADT.Language;
+using Content.Shared.ADT.TenCodes;
+using Content.Shared.ADT.TTS;
 using Content.Shared.Chat;
 using Content.Shared.Speech;
 using Robust.Shared.Prototypes;
@@ -80,11 +82,22 @@ public sealed partial class Generic : ILanguageType
         if (string.IsNullOrEmpty(coloredMessage))
             return;
 
+        coloredMessage = ADTSpeechStress.Strip(coloredMessage);
+        coloredLanguageMessage = ADTSpeechStress.Strip(coloredLanguageMessage);
+        message = ADTSpeechStress.Strip(message);
+
+        var unknownMessage = chat.ObfuscateMessageReadability(coloredMessage, 0.2f);
+        var unknownLanguageMessage = chat.ObfuscateMessageReadability(coloredLanguageMessage, 0.2f);
+
+        coloredMessage = entMan.System<ADTTenCodeSystem>().Highlight(uid, coloredMessage);
+
         // Apply language color
         if (Color != null)
         {
             coloredMessage = $"[color={Color.Value.ToHex()}]{coloredMessage}[/color]";
             coloredLanguageMessage = $"[color={Color.Value.ToHex()}]{coloredLanguageMessage}[/color]";
+            unknownMessage = $"[color={Color.Value.ToHex()}]{unknownMessage}[/color]";
+            unknownLanguageMessage = $"[color={Color.Value.ToHex()}]{unknownLanguageMessage}[/color]";
         }
 
         // Getting verbs
@@ -126,9 +139,25 @@ public sealed partial class Generic : ILanguageType
             ("defaultSize", verb.FontSize),
             ("message", coloredLanguageMessage));
 
+        var wrappedUnknownMessage = Loc.GetString("chat-manager-entity-say-unknown-wrap-message",
+            ("fontType", font),
+            ("fontSize", fontSize),
+            ("defaultFont", verb.FontId),
+            ("defaultSize", verb.FontSize),
+            ("message", unknownMessage));
+
+        var wrappedUnknownLanguageMessage = Loc.GetString("chat-manager-entity-say-unknown-wrap-message",
+            ("fontType", font),
+            ("fontSize", fontSize),
+            ("defaultFont", verb.FontId),
+            ("defaultSize", verb.FontSize),
+            ("message", unknownLanguageMessage));
+
         // Send
         var isShout = message.TrimEnd().EndsWith("!");
-        chat.SendInVoiceRange(ChatChannel.Local, message, wrappedMessage, wrappedLanguageMessage, uid, range, language: Language, ignoreWalls: isShout);
+        chat.SendInVoiceRange(ChatChannel.Local, message, wrappedMessage, wrappedLanguageMessage, uid, range, language: Language, ignoreWalls: isShout,
+            unknownMessage: unknownMessage, wrappedUnknownMessage: wrappedUnknownMessage,
+            unknownLanguageMessage: unknownLanguageMessage, wrappedUnknownLanguageMessage: wrappedUnknownLanguageMessage);
         success = true;
     }
 
@@ -148,6 +177,14 @@ public sealed partial class Generic : ILanguageType
         resultObfMessage = FormattedMessage.EscapeText(obfuscatedMessage);
         if (string.IsNullOrEmpty(accentMessage))
             return;
+
+        accentMessage = ADTSpeechStress.Strip(accentMessage);
+        languageMessage = ADTSpeechStress.Strip(languageMessage);
+        obfuscatedMessage = ADTSpeechStress.Strip(obfuscatedMessage);
+        obfuscatedLanguageMessage = ADTSpeechStress.Strip(obfuscatedLanguageMessage);
+        message = ADTSpeechStress.Strip(message);
+
+        accentMessage = entMan.System<ADTTenCodeSystem>().Highlight(uid, accentMessage);
 
         if (WhisperColor != null)
         {
